@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>老祖母香鸡 · 推荐购买</title>
+  <style>
+    body { font-family: -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial; margin: 0; padding: 0; background:#fff; color:#111; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 24px; }
+    .card { border: 1px solid #eee; border-radius: 16px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    p { line-height: 1.6; }
+    .cta { display: inline-block; padding: 12px 18px; font-weight: 600; border-radius: 12px; border: 1px solid #111; text-decoration: none; }
+    .muted { color: #666; font-size: 13px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    input, button { padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 14px; }
+    button { cursor: pointer; }
+    code { background: #f6f6f6; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>老祖母香鸡</h1>
+      <p>12小时慢炖，真空锁鲜。通过你的专属链接推荐好友下单，你可获得奖励。</p>
+      <div class="row">
+        <input id="refInput" placeholder="推荐码（自动读取）" />
+        <button id="buyBtn" class="cta">立即购买</button>
+      </div>
+      <p class="muted">本页会自动识别链接里的 <code>?ref=你的码</code> 并随订单提交。</p>
+    </div>
+
+    <p class="muted" style="margin-top:16px;">
+      隐私与规则：下单成功并过冷静期后发放奖励；退款将自动回收奖励。仅记录被推荐人的首单。更多细则见 README。
+    </p>
+  </div>
+
+  <script>
+    // 1) 读取 URL 参数
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('ref') || localStorage.getItem('ref') || '';
+    const camp = params.get('camp') || '';
+    if (ref) localStorage.setItem('ref', ref);
+    document.getElementById('refInput').value = ref;
+
+    // 2) 点击「立即购买」 -> 调用后端创建 Stripe Checkout Session
+    document.getElementById('buyBtn').addEventListener('click', async () => {
+      const body = {
+        ref: document.getElementById('refInput').value.trim() || null,
+        camp: camp || null
+      };
+      const res = await fetch('/api/create-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url; // 跳转到 Stripe 结算页
+      } else {
+        alert('创建订单失败：' + (data.error || '未知错误'));
+      }
+    });
+  </script>
+</body>
+</html>
